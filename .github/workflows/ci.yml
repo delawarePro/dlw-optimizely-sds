@@ -32,6 +32,11 @@ on:
 
     merge_group:
 
+# Permissions needed for 'Azure login' action.
+permissions:
+  id-token: write # Require write permission to fetch a federated identity token.
+  contents: read # Require read permission to access the repository contents.
+
 env:
     MSSQL_SA_PASSWORD: ABCDefgh1234#!$%
 
