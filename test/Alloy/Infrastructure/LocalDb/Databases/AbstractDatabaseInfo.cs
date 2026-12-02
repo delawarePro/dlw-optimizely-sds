@@ -1,7 +1,6 @@
 ﻿#nullable enable
 
 using System.Data;
-using Alloy.Infrastructure.Sql;
 using Microsoft.Data.SqlClient;
 
 namespace Alloy.Infrastructure.LocalDb.Databases;
@@ -30,13 +29,15 @@ public abstract class AbstractDatabaseInfo : IDatabaseInfo
 
     public abstract string ConnectionStringId { get; }
 
-    public abstract string UpdateSchemaDbResourceRelativePath { get; }
-
     protected AbstractDatabaseInfo(IConfiguration configuration)
     {
         _configuration = configuration;
     }
 
+    /// <summary>
+    /// Only creates an empty database.
+    /// Optimizely installs the schema on startup from the create scripts embedded in its own assemblies.
+    /// </summary>
     public virtual void CreateIfNotExists()
     {
         var connectionString = _configuration.GetConnectionString(ConnectionStringId);
@@ -48,19 +49,6 @@ public abstract class AbstractDatabaseInfo : IDatabaseInfo
             throw new ArgumentException($"Unable to extract the database name from the provided connection string '{connectionString}'.");
 
         CreateEmptyDbIfNotExists(connectionString, databaseName);
-        UpdateDbSchema(connectionString, UpdateSchemaDbResourceRelativePath);
-    }
-
-    private void UpdateDbSchema(string connectionString, string resourceRelativePath)
-    {
-        using var stream = GetEmbeddedFileAsStream(resourceRelativePath);
-        using var reader = new StreamReader(stream);
-
-        var result = reader.ReadToEnd();
-
-        using var connection = new SqlConnection(connectionString);
-
-        connection.ExecuteBatchNonQuery(result);
     }
 
     private bool DbExists(string masterConnectionString, string name)
@@ -99,16 +87,6 @@ public abstract class AbstractDatabaseInfo : IDatabaseInfo
 
         // Clearing the connection pool seems to help avoid login errors directly after creation
         SqlConnection.ClearAllPools();
-    }
-
-    private Stream GetEmbeddedFileAsStream(string resourceRelativePath)
-    {
-        var type = GetType();
-        if (type == null)
-            throw new NullReferenceException(nameof(type));
-
-        return type.Assembly.GetManifestResourceStream(type, $"{resourceRelativePath}")
-               ?? throw new Exception($"Could not locate embedded resource '{type.Namespace}.{resourceRelativePath}' in '{type.Assembly}'.");
     }
 
     private static bool TryGetDatabaseName(string connectionString, out string? name)
