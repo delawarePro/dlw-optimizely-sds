@@ -70,17 +70,36 @@ public class ConfiguredSitemapDataExtractor : ISitemapDataExtractor
             // Still no default language? Allow multiplier to configure the default language.
             defaultLanguage ??= multiplication.Variables.GetValueOrDefault(SharedSitemapConstants.DefaultLanguageVariable, null) as string;
 
-            var withFallbackEnabledDefaultLanguage = WithFallbackLanguages(resource, defaultLanguage);
-            string? location = null;
+            // Every language of the group gets its own location (url), so that all languages of a group are
+            // discoverable as primary urls - not just the first (default) one. All of them share the same alternatives.
+            var groupLanguages = sourceSetLanguageGroup.Languages
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-            foreach (var possibleDefaultLanguage in withFallbackEnabledDefaultLanguage.Distinct())
+            if (groupLanguages.Count == 0)
+                groupLanguages.Add(defaultLanguage!);
+
+            var locations = new List<string>();
+
+            foreach (var groupLanguage in groupLanguages)
             {
-                location = GenerateLocation(resource, config, multiplication.Variables, possibleDefaultLanguage, true);
+                // The language itself wins over its fallback languages.
+                foreach (var possibleLanguage in WithFallbackLanguages(resource, groupLanguage).Distinct().OrderBy(l => !string.Equals(l, groupLanguage, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var candidate = GenerateLocation(resource, config, multiplication.Variables, possibleLanguage, true);
 
-                if (location != null) break;
+                    if (candidate == null) continue;
+
+                    if (!locations.Contains(candidate)) locations.Add(candidate);
+
+                    break;
+                }
             }
 
-            if (location == null) continue;
+            if (locations.Count == 0) continue;
+
+            var location = locations[0];
 
             // Track language version.
             if (multiplication.AllLanguages?.Length > 0)
@@ -111,8 +130,10 @@ public class ConfiguredSitemapDataExtractor : ISitemapDataExtractor
                 languageAlternatives.Add(new LanguageAlternative(language!.ToString()!, location));
             }
 
-            var url = CreateUrl(resource, config, languageAlternatives, location);
-            urls.Add(url);
+            foreach (var loc in locations)
+            {
+                urls.Add(CreateUrl(resource, config, languageAlternatives, loc));
+            }
         }
 
         config.LanguageAlternativesProcessor?

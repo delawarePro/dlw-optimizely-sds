@@ -11,6 +11,7 @@
   <Folder Name="/Test/">
     <Project Path="test/Alloy/Alloy.csproj" />
     <Project Path="test/IntegrationTests/IntegrationTests.csproj" />
+    <Project Path="test/UnitTests/UnitTests.csproj" />
     <Project Path="test/Testing.Infrastructure/Delaware.Optimizely.Testing.csproj" />
   </Folder>
   <Project Path="src/Delaware.Optimizely.Sitemap.Core/Delaware.Optimizely.Sitemap.Core.csproj" />

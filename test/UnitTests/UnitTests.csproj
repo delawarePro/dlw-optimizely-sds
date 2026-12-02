@@ -1,0 +1,16 @@
+<Project Sdk="MSTest.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Delaware.Optimizely.Sitemap\Delaware.Optimizely.Sitemap.csproj" />
+		<ProjectReference Include="..\..\src\Delaware.Optimizely.Sitemap.Core\Delaware.Optimizely.Sitemap.Core.csproj" />
+		<ProjectReference Include="..\..\src\Delaware.Optimizely.Sitemap.Shared\Delaware.Optimizely.Sitemap.Shared.csproj" />
+	</ItemGroup>
+
+</Project>
