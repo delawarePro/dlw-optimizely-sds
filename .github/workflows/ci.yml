@@ -76,3 +76,4 @@ jobs:
                   azureClientId: ${{ vars.PLATINA_NUGET_AZURE_CLIENT_ID }}
                   azureTenantId: ${{ vars.PLATINA_NUGET_AZURE_TENANT_ID }}
                   nuGetSourceUrl: ${{ vars.PLATINA_FEED_URL }}
+                  nuGetAuthToken: az
