@@ -75,5 +75,5 @@ jobs:
                   externalFeedUrl: ${{ vars.PLATINA_FEED_URL }}
                   azureClientId: ${{ vars.PLATINA_NUGET_AZURE_CLIENT_ID }}
                   azureTenantId: ${{ vars.PLATINA_NUGET_AZURE_TENANT_ID }}
-                  nuGetSourceUrl: https://pkgs.dev.azure.com/platina-dlwr/_packaging/platina-dlwr/nuget/v3/index.json
-                  #nuGetAuthToken: az
+                  nuGetSourceUrl: ${{ vars.PLATINA_NUGET_FEED_URL }}
+                  nuGetAuthToken: az
