@@ -76,4 +76,5 @@ jobs:
                   azureClientId: ${{ vars.PLATINA_NUGET_AZURE_CLIENT_ID }}
                   azureTenantId: ${{ vars.PLATINA_NUGET_AZURE_TENANT_ID }}
                   nuGetSourceUrl: ${{ vars.PLATINA_NUGET_FEED_URL }}
+                  # Token parameter is required for 'dotnet push' command. Random arbitraty token is sufficient when using PAT-free authentication.
                   nuGetAuthToken: az
