@@ -11,7 +11,7 @@ namespace Delaware.Optimizely.Sitemap.Jobs;
 
 [ScheduledJob(
     GUID = JobId,
-    DisplayName = "[delaware sitemap] Fully process site catalogs and create sitemap XML files",
+    DisplayName = "[delaware sitemaps] Fully process site catalogs and create sitemap XML files",
     IntervalType = ScheduledIntervalType.Days,
     IntervalLength = 1,
     DefaultEnabled = true)]
