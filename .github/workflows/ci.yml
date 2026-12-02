@@ -53,13 +53,13 @@ jobs:
         steps:
             - uses: actions/checkout@v5
 
-            - uses: delawarePro/platina-scripts/github/actions/ci.branch.conventions@refs/tags/2.6.0
+            - uses: delawarePro/platina-scripts/github/actions/ci.branch.conventions@refs/tags/2.6.4
               id: "conventions"
               with:
                   noTests: ${{ inputs.noTests }}
                   prerelease: ${{ inputs.prerelease }}
 
-            - uses: delawarePro/platina-scripts/github/actions/dotnet-ci@refs/tags/2.6.0
+            - uses: delawarePro/platina-scripts/github/actions/dotnet-ci@refs/tags/2.6.4
               with:
                   noTests: ${{ steps.conventions.outputs.noTests }}
                   prerelease: ${{ steps.conventions.outputs.prerelease }}
@@ -67,5 +67,6 @@ jobs:
                   withRelease: ${{ steps.conventions.outputs.withRelease }}
                   # Whether to allow dotnet publish and add it to pipeline artifacts.
                   withPublish: true
-                  nuGetSourceUrl: ${{ vars.PLATINA_NUGET_FEED_URL }}
-                  nuGetAuthToken: ${{ secrets.PLATINA_FEED_TOKEN }}
+                  externalFeedUrl: ${{ vars.PLATINA_FEED_URL }}
+                  azureClientId: ${{ vars.PLATINA_NUGET_AZURE_CLIENT_ID }}
+                  azureTenantId: ${{ vars.PLATINA_NUGET_AZURE_TENANT_ID }}
