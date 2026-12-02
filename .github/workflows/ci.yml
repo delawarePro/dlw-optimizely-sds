@@ -48,7 +48,7 @@ jobs:
                     ACCEPT_EULA: Y
                     # Password needs to match complexity rules: https://learn.microsoft.com/en-us/sql/relational-databases/security/password-policy?view=sql-server-ver16
                     # At least 2 uppercase chars, 2 lowercase chars, 2 digits, 2 non-alphanumerics
-                    MSSQL_SA_PASSWORD: ${{ env.MSSQL_PASSWORD }}
+                    MSSQL_SA_PASSWORD: ${{ env.MSSQL_SA_PASSWORD }}
                     MSSQL_PID: Developer
         steps:
             - uses: actions/checkout@v5
