@@ -197,6 +197,8 @@ In case there is a need to have a different entry path than /sitemap.xml, config
 
 This would allow to validate and test the Embedded Sitemap next to an existing setup.
 
+> The Alloy site in `test/Alloy` is used for development and testing. See [docs/alloy-test-site.md](docs/alloy-test-site.md) for its template version and our customizations.
+
 ## Usage
 
 By default, enabling Sitemap registers **3 scheduled jobs**:
