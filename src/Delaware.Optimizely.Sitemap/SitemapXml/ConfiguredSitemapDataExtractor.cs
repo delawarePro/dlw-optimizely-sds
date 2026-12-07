@@ -161,7 +161,7 @@ public class ConfiguredSitemapDataExtractor : ISitemapDataExtractor
             catch (ContentNotFoundException ex)
             {
                 // Ghost content or content with 0 language branches will throw here.
-                _logger.LogWarning(ex, "Skipping ghost content or content with 0 language branches for {ContentReference}.", defaultSiteResource.SourceId);
+                _logger.LogWarning(ex, "Skipping ghost content or content with 0 language branches for {ContentLink}.", defaultSiteResource.SourceId);
                 yield break;
             }
 

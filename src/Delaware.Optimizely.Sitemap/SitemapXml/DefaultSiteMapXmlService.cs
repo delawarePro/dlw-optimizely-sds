@@ -68,7 +68,7 @@ internal class DefaultSitemapGeneratorService(
 
         state.FullPagesPerLanguageGroup = new Dictionary<string, IDictionary<int, string>>();
 
-        context.Logger.LogInformation("Generating sitemap XML for {site} and language groups {languageGroups}", siteName, siteCatalog.LanguageGroups.Select(lg => lg.Key));
+        context.Logger.LogInformation("Generating sitemap XML for {SiteId} and language groups {LanguageGroups}", siteName, siteCatalog.LanguageGroups.Select(lg => lg.Key));
 
         foreach (var languageGroup in siteCatalog.LanguageGroups)
         {
@@ -94,7 +94,7 @@ internal class DefaultSitemapGeneratorService(
                         state.FullPagesPerLanguageGroup[languageGroup.Key] = new Dictionary<int, string>();
                     }
 
-                    context?.Logger.LogInformation(">>> {siteCatalog} - {languageGroupKey} - {sitemapXmlPageUrl}", siteCatalog.SiteId, languageGroup.Key, sitemapXmlPageUrl);
+                    context?.Logger.LogDebug("Stored sitemap page {SitemapPageUrl} for {SiteId} and language group {LanguageGroup}.", sitemapXmlPageUrl, siteCatalog.SiteId, languageGroup.Key);
                     state.FullPagesPerLanguageGroup[languageGroup.Key][sitemapPageCount++] = sitemapXmlPageUrl;
                 }
 
@@ -114,11 +114,11 @@ internal class DefaultSitemapGeneratorService(
         }
         catch(Exception ex)
         {
-            context?.Logger?.LogError(ex, "Failed to serialize sitemap state for {siteCatalog.SiteId} - {Error}", siteCatalog.SiteId, ex);
+            context?.Logger?.LogError(ex, "Failed to serialize sitemap state for {SiteId}.", siteCatalog.SiteId);
             stateAsString = "[corrupt]";
         }
 
-        context?.Logger?.LogInformation("Saving state for {siteCatalog.SiteId}: {stateAsString}", siteCatalog.SiteId, stateAsString);
+        context?.Logger?.LogDebug("Saving sitemap state for {SiteId}: {State}", siteCatalog.SiteId, stateAsString);
 
         embeddedSiteCatalogClient.SaveState(state);
 

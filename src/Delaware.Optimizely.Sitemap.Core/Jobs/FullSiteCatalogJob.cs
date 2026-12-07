@@ -51,7 +51,7 @@ public class FullSiteCatalogJob : ScheduledJobBase
 
         if (!isMutexAcquired)
         {
-            var alreadyRunningMsg = "Another sitemap processing job is already running. Skipping execution.";
+            const string alreadyRunningMsg = "Another sitemap processing job is already running. Skipping execution.";
 
             Logger.LogWarning(alreadyRunningMsg);
 
@@ -62,7 +62,7 @@ public class FullSiteCatalogJob : ScheduledJobBase
             .GetAwaiter()
             .GetResult();
 
-        Logger.LogInformation(result);
+        Logger.LogInformation("{JobName} finished: {Result}", GetType().Name, result);
 
         return result;
     }
@@ -71,22 +71,20 @@ public class FullSiteCatalogJob : ScheduledJobBase
     {
         using var backgroundContext = BackgroundContextFactory.Create();
 
-        Logger.LogInformation("Started {JobName}.", nameof(ScheduledJob));
+        Logger.LogInformation("Started {JobName}.", GetType().Name);
 
         if (SiteCatalogPublisher == null)
         {
-            var msg = "[Sitemap] Site catalog publishing not enabled.";
-            Logger.LogWarning(msg);
+            Logger.LogWarning("Site catalog publishing not enabled.");
 
-            return msg;
+            return "[Sitemap] Site catalog publishing not enabled.";
         }
 
         if (SiteCatalogDirectory?.SiteIds.Any() != true)
         {
-            var msg = "[Sitemap] No site catalogs found to publish.";
-            Logger.LogWarning(msg);
+            Logger.LogWarning("No site catalogs found to publish.");
 
-            return msg;
+            return "[Sitemap] No site catalogs found to publish.";
         }
 
         OnStatusChanged($"[Sitemap] Starting '{nameof(FullSiteCatalogJob)}'.");
@@ -95,7 +93,7 @@ public class FullSiteCatalogJob : ScheduledJobBase
         {
             if (!SiteCatalogDirectory.TryGetSiteCatalog(siteName, out var siteCatalog) || siteCatalog == null)
             {
-                Logger.LogWarning("Inconsistent site catalog registration: catalog '{SiteName}' was not found!", siteName);
+                Logger.LogWarning("Inconsistent site catalog registration: catalog {SiteId} was not found!", siteName);
 
                 continue;
             }
@@ -107,7 +105,7 @@ public class FullSiteCatalogJob : ScheduledJobBase
                 break;
             }
 
-            Logger.LogInformation("Processing site catalog for site '{SiteName}'.", siteName);
+            Logger.LogInformation("Processing site catalog for site {SiteId}.", siteName);
 
             OnStatusChanged($"[Sitemap] Triggering site catalog publish '{siteName}'.");
 

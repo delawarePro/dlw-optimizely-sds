@@ -45,7 +45,6 @@ public class DeltaSiteCatalogJob : ScheduledJobBase
 
     public override string Execute()
     {
-        var msg = string.Empty;
         var msgBuilder = new StringBuilder();
 
         var context = new OperationContext(logger: _logger);
@@ -55,7 +54,7 @@ public class DeltaSiteCatalogJob : ScheduledJobBase
 
         if (!isMutexAcquired)
         {
-            var alreadyRunningMsg = "A full rebuild is already running. Skipping execution.";
+            const string alreadyRunningMsg = "A full rebuild is already running. Skipping execution.";
 
             _logger.LogWarning(alreadyRunningMsg);
 
@@ -64,17 +63,17 @@ public class DeltaSiteCatalogJob : ScheduledJobBase
 
         if (_siteCatalogDirectory == null || _siteCatalogDirectory.SiteIds.Count <= 0 || _embeddedSiteCatalogClient == null)
         {
-            msg = "Could not find any site catalogs, stopping job.";
-            _logger.LogWarning(msg);
+            const string noCatalogsMsg = "Could not find any site catalogs, stopping job.";
+            _logger.LogWarning(noCatalogsMsg);
 
-            return msg;
+            return noCatalogsMsg;
         }
 
         foreach (var siteName in _siteCatalogDirectory!.SiteIds)
         {
             if (_stopSignaled)
             {
-                var stopMsg = "Stop signal received.";
+                const string stopMsg = "Stop signal received.";
                 _logger.LogWarning(stopMsg);
                 msgBuilder.AppendLine(stopMsg);
 
@@ -83,11 +82,9 @@ public class DeltaSiteCatalogJob : ScheduledJobBase
 
             if (!_siteCatalogDirectory.TryGetSiteCatalog(siteName, out var siteCatalog) || siteCatalog == null)
             {
-                msg = $"Site catalog for site {siteName} is missing. Skipping.";
+                _logger.LogWarning("Site catalog for site {SiteId} is missing. Skipping.", siteName);
 
-                msgBuilder.AppendLine(msg);
-
-                _logger.LogWarning(msg);
+                msgBuilder.AppendLine($"Site catalog for site {siteName} is missing. Skipping.");
 
                 continue;
             }
@@ -96,18 +93,14 @@ public class DeltaSiteCatalogJob : ScheduledJobBase
 
             if (state.LastFullGenerationUtc == null)
             {
-                msg =
-                    $"Site catalog for site {siteName} is empty, a full build is needed before a delta can be processed. Skipping.";
+                _logger.LogWarning("Site catalog for site {SiteId} is empty, a full build is needed before a delta can be processed. Skipping.", siteName);
 
-                _logger.LogWarning(msg);
-
-                msgBuilder.AppendLine(msg);
+                msgBuilder.AppendLine($"Site catalog for site {siteName} is empty, a full build is needed before a delta can be processed. Skipping.");
 
                 continue;
             }
 
-            msg = $"Processing delta for site {siteName}";
-            msgBuilder.AppendLine(msg);
+            msgBuilder.AppendLine($"Processing delta for site {siteName}");
 
             // Determine time from which to try to find updates.
             var time = state.LastDeltaGenerationUtc ?? state.LastFullGenerationUtc ?? DateTime.MinValue;
@@ -115,8 +108,7 @@ public class DeltaSiteCatalogJob : ScheduledJobBase
 
             _sitemapGeneratorService.GenerateAndPersistDeltaAsync(context, siteCatalog, updates).GetAwaiter().GetResult();
 
-            msg = $"Done processing delta for site {siteName}";
-            msgBuilder.AppendLine(msg);
+            msgBuilder.AppendLine($"Done processing delta for site {siteName}");
         }
 
         return msgBuilder.ToString();

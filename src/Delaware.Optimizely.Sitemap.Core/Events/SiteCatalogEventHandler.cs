@@ -79,11 +79,11 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
 
                 await siteCatalogPublisher.Publish(context, siteCatalog, contentLinks);
 
-                _logger.LogInformation("[Sitemap] Publish done for {siteCatalog}", siteCatalog.SiteId);
+                _logger.LogInformation("Publish done for site catalog {SiteId}.", siteCatalog.SiteId);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Sitemap] Error occurred when publishing to site catalog.");
+                _logger.LogError(ex, "Error occurred when publishing {ContentLink} to the site catalog.", e.ContentLink);
             }
         }
 
@@ -106,7 +106,7 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Sitemap] Error occurred when handling the PublishingContent event for {ContentLink}.", e.ContentLink);
+                _logger.LogError(ex, "Error occurred when handling the PublishingContent event for {ContentLink}.", e.ContentLink);
             }
         }
 
@@ -121,7 +121,7 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Sitemap] Error occurred when handling the PublishedContent event for {ContentLink}.", e.ContentLink);
+                _logger.LogError(ex, "Error occurred when handling the PublishedContent event for {ContentLink}.", e.ContentLink);
             }
         }
 
@@ -133,7 +133,7 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Sitemap] Error occurred when handling the MovedContent event for {ContentLink}.", e.ContentLink);
+                _logger.LogError(ex, "Error occurred when handling the MovedContent event for {ContentLink}.", e.ContentLink);
             }
         }
 
@@ -149,7 +149,7 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Sitemap] Error occurred when handling the MovingContent event for {ContentLink}.", e.ContentLink);
+                _logger.LogError(ex, "Error occurred when handling the MovingContent event for {ContentLink}.", e.ContentLink);
             }
         }
 

@@ -54,7 +54,7 @@ public class DefaultSiteCatalogPageProvider(
                         }
                         catch (Exception itemEx)
                         {
-                            logger.LogWarning(itemEx, "Skipping ghost or unresolvable content reference {ContentReference}.", reference);
+                            logger.LogWarning(itemEx, "Skipping ghost or unresolvable content reference {ContentLink}.", reference);
                             return null;
                         }
                     })

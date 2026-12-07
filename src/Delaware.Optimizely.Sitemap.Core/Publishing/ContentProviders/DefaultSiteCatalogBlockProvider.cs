@@ -67,7 +67,7 @@ public class DefaultSiteCatalogBlockProvider : SiteCatalogContentProviderBase, I
                         }
                         catch (Exception itemEx)
                         {
-                            _logger.LogWarning(itemEx, "Skipping ghost or unresolvable content reference {ContentReference}.", reference);
+                            _logger.LogWarning(itemEx, "Skipping ghost or unresolvable content reference {ContentLink}.", reference);
                             return null;
                         }
                     })

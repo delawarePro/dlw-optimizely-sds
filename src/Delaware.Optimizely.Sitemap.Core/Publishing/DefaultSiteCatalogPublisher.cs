@@ -38,14 +38,14 @@ public class DefaultSiteCatalogPublisher : ISiteCatalogPublisher
     {
         if (siteCatalog == null || string.IsNullOrWhiteSpace(siteCatalog.SiteId))
         {
-            context.Logger.LogWarning("'{Publish}' ignored. No site catalog provided", nameof(Publish));
+            context.Logger.LogWarning("Publish ignored, no site catalog provided.");
             return Task.CompletedTask;
         }
 
         var application = _applicationRepository.Get<InProcessWebsite>(siteCatalog.SiteId);
         if (application == null)
         {
-            context.Logger.LogWarning("Could not find application for site '{siteId}'.", siteCatalog.SiteId);
+            context.Logger.LogWarning("Could not find application for site {SiteId}.", siteCatalog.SiteId);
             return Task.CompletedTask;
         }
 
@@ -79,13 +79,13 @@ public class DefaultSiteCatalogPublisher : ISiteCatalogPublisher
     {
         var rootPage = application.EntryPoint;
 
-        _logger.LogInformation("Publishing pages for site {site} to sitemap catalog.", application.DisplayName);
+        _logger.LogInformation("Publishing pages for site {SiteId} to sitemap catalog.", siteCatalog.SiteId);
 
         // Pages.
         await DoPublish(siteCatalog, rootPage, context,
             (root, ctx, next) => siteCatalog.GetPageEntries(context, root, next));
 
-        _logger.LogInformation("Publishing blocks for site {site} to sitemap catalog.", application.DisplayName);
+        _logger.LogInformation("Publishing blocks for site {SiteId} to sitemap catalog.", siteCatalog.SiteId);
 
         // Blocks.
         await DoPublish(siteCatalog, rootPage, context,

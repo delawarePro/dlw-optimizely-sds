@@ -36,7 +36,7 @@ public class SiteCatalogsBuilder : ISiteCatalogsBuilder
 
             if (application == null)
             {
-                logger?.LogWarning("[Sitemap] No in-process website found with name {SiteId}, site catalog will not be registered.", x.Key);
+                logger?.LogWarning("No in-process website found with name {SiteId}, site catalog will not be registered.", x.Key);
                 continue;
             }
 
