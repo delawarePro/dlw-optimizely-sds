@@ -1,6 +1,6 @@
 ﻿using EPiServer;
+using EPiServer.Applications;
 using EPiServer.Core;
-using EPiServer.Web;
 using Microsoft.Extensions.Logging;
 
 namespace Delaware.Optimizely.Sitemap.Core.Publishing.ContentProviders;
@@ -10,16 +10,16 @@ namespace Delaware.Optimizely.Sitemap.Core.Publishing.ContentProviders;
 /// </summary>
 public class DefaultSiteCatalogBlockProvider : SiteCatalogContentProviderBase, ISiteCatalogBlockProvider
 {
-    private readonly SiteDefinition _siteDefinition;
+    private readonly InProcessWebsite _application;
     private readonly ILogger<DefaultSiteCatalogBlockProvider> _logger;
 
     public DefaultSiteCatalogBlockProvider(
         IContentLoader contentLoader,
         IContentLanguageSettingsHandler contentLanguageSettingsHandler,
-        SiteDefinition siteDefinition,
+        InProcessWebsite application,
         ILogger<DefaultSiteCatalogBlockProvider> logger) : base(contentLoader, contentLanguageSettingsHandler)
     {
-        _siteDefinition = siteDefinition;
+        _application = application;
         _logger = logger;
     }
 
@@ -34,8 +34,14 @@ public class DefaultSiteCatalogBlockProvider : SiteCatalogContentProviderBase, I
         }
 
         var take = context.BatchSizeHint ?? DefaultBatchSize;
-        var forThisSiteBlockFolder = _siteDefinition.SiteAssetsRoot;
-        var allDescendants = ContentLoader.GetDescendents(forThisSiteBlockFolder);
+        var applicationAssetsRoot = _application.AssetsRoot;
+
+        if (ContentReference.IsNullOrEmpty(applicationAssetsRoot))
+        {
+            return new SiteCatalogItemsResult(null, null);
+        }
+
+        var allDescendants = ContentLoader.GetDescendents(applicationAssetsRoot);
 
         var descendants = allDescendants
             .Skip(skip.GetValueOrDefault())
@@ -83,6 +89,8 @@ public class DefaultSiteCatalogBlockProvider : SiteCatalogContentProviderBase, I
 
     public IList<int> GetBlockRoots()
     {
-        return new List<int>(1) { _siteDefinition.SiteAssetsRoot.ID };
+        return _application.AssetsRoot != null 
+            ? [_application.AssetsRoot.ID] 
+            : [];
     }
 }

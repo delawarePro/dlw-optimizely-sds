@@ -8,9 +8,9 @@ using Delaware.Optimizely.Sitemap.Shared.Utilities;
 using Delaware.Optimizely.Sitemap.SitemapXml.Models;
 using Delaware.Optimizely.Sitemap.SitemapXml.Output;
 using EPiServer;
+using EPiServer.Applications;
 using EPiServer.Core;
 using EPiServer.Framework.Blobs;
-using EPiServer.Web;
 using EPiServer.Web.Routing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,48 +24,71 @@ public class EmbeddedSitemapMiddleware(
     SiteCatalogDirectory siteCatalogDirectory,
     IEmbeddedSiteCatalogClient embeddedSiteCatalogClient,
     IUrlResolver urlResolver,
+    IApplicationResolver applicationResolver,
     IOptions<EmbeddedSitemapOptions> options)
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        SitemapStateV2 stateV2;
-
-        if (context.Request.Path.StartsWithSegments(options.Value.SitemapEntryPath, StringComparison.InvariantCultureIgnoreCase))
+        var application = applicationResolver.GetByContext();
+        if (application is not InProcessWebsite)
         {
-            stateV2 = embeddedSiteCatalogClient.GetState(SiteDefinition.Current.Name);
-
-            // Serve sitemap index.
-            await WriteSitemapIndexAsync(context, stateV2);
-
+            await next(context);
             return;
         }
 
-        if (context.Request.Path.Value != null && context.Request.Path.Value.EndsWith(".xml"))
+        var siteName = application.Name;
+        SitemapStateV2 stateV2;
+
+        try
         {
-            stateV2 = embeddedSiteCatalogClient.GetState(SiteDefinition.Current.Name);
-
-            // Serve sitemap page.
-            if (TryParseSitemapPageNumber(context.Request.Path, out var sitemapPageIndex, out var isDelta)
-                && isDelta != null && sitemapPageIndex != null)
+            if (context.Request.Path.StartsWithSegments(options.Value.SitemapEntryPath, StringComparison.InvariantCultureIgnoreCase))
             {
-                var languageGroupKey = DetermineLanguageGroupKey(context);
+                stateV2 = embeddedSiteCatalogClient.GetState(siteName);
 
-                if (TryGetPageLocation(stateV2, languageGroupKey, isDelta.Value, sitemapPageIndex.Value, out var location)
-                    && location != null
-                    && TryGetMediaByUrl(location, out var blob)
-                    && blob != null)
+                // Serve sitemap index.
+                await WriteSitemapIndexAsync(context, stateV2, siteName);
+
+                return;
+            }
+
+            if (context.Request.Path.Value != null && context.Request.Path.Value.EndsWith(".xml"))
+            {
+                stateV2 = embeddedSiteCatalogClient.GetState(siteName);
+
+                // Serve sitemap page.
+                if (TryParseSitemapPageNumber(context.Request.Path, out var sitemapPageIndex, out var isDelta)
+                    && isDelta != null && sitemapPageIndex != null)
                 {
-                    await using var stream = blob.OpenRead();
-                    await using var gzipStream = new GZipStream(context.Response.Body, CompressionMode.Compress);
+                    var languageGroupKey = DetermineLanguageGroupKey(context, siteName);
 
-                    context.Response.ContentType = "application/xml";
-                    context.Response.Headers["Content-Encoding"] = "gzip";
+                    if (TryGetPageLocation(stateV2, languageGroupKey, isDelta.Value, sitemapPageIndex.Value, out var location)
+                        && location != null
+                        && TryGetMediaByUrl(location, out var blob)
+                        && blob != null)
+                    {
+                        context.Response.ContentType = "application/xml";
+                        context.Response.Headers.ContentEncoding = "gzip";
 
-                    await stream.CopyToAsync(gzipStream);
+                        await using var stream = blob.OpenRead();
+                        await using var gzipStream = new GZipStream(context.Response.Body, CompressionMode.Compress, leaveOpen: false);
 
-                    return;
+                        await stream.CopyToAsync(gzipStream, context.RequestAborted);
+                        await gzipStream.FlushAsync(context.RequestAborted);
+
+                        return;
+                    }
                 }
             }
+        }
+        catch (IOException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // Client disconnected - this is expected behavior, log if needed but don't throw
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            // Request was cancelled (timeout or client disconnect) - this is expected
+            return;
         }
 
         await next(context);
@@ -162,17 +185,17 @@ public class EmbeddedSitemapMiddleware(
         return false;
     }
 
-    private async Task<bool> WriteSitemapIndexAsync(HttpContext context, SitemapStateV2 stateV2)
+    private async Task<bool> WriteSitemapIndexAsync(HttpContext context, SitemapStateV2 stateV2, string siteName)
     {
         // Are there any sitemap entries?
-        var totalEntryCount = embeddedSiteCatalogClient.GetCatalogEntryCount(SiteDefinition.Current.Name);
+        var totalEntryCount = embeddedSiteCatalogClient.GetCatalogEntryCount(siteName);
 
         if (totalEntryCount <= 0)
         {
             return false;
         }
 
-        var languageGroupKey = DetermineLanguageGroupKey(context);
+        var languageGroupKey = DetermineLanguageGroupKey(context, siteName);
 
         // Get URI from context.
         var baseUri = GetBaseUri(context);
@@ -186,7 +209,7 @@ public class EmbeddedSitemapMiddleware(
         await sitemapXmlWriter.WriteSitemapIndex(index, memory);
 
         // Reset the stream position.
-        memory.Seek(0, SeekOrigin.Begin); 
+        memory.Seek(0, SeekOrigin.Begin);
 
         // Convert stream to string.
         using var reader = new StreamReader(memory);
@@ -230,11 +253,11 @@ public class EmbeddedSitemapMiddleware(
         httpContext.Response.Headers["Expires"] = "0";
     }
 
-    private SitemapLanguageGroupKey DetermineLanguageGroupKey(HttpContext httpContext)
+    private SitemapLanguageGroupKey DetermineLanguageGroupKey(HttpContext httpContext, string siteName)
     {
         var currentCi = DetermineCurrentCultureInfo(httpContext);
 
-        if (siteCatalogDirectory.TryGetSiteCatalog(SiteDefinition.Current.Name, out var siteCatalog) && siteCatalog != null)
+        if (siteCatalogDirectory.TryGetSiteCatalog(siteName, out var siteCatalog) && siteCatalog != null)
         {
             var matchingLanguageGroup =
                 siteCatalog
