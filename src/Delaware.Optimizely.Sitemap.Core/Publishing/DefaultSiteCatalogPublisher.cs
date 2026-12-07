@@ -64,7 +64,7 @@ public class DefaultSiteCatalogPublisher : ISiteCatalogPublisher
         {
             if (items.Key == null)
             {
-                _logger.LogWarning("Couldn't determine application for content {ContentLinks}.", items.Select(c => c.ContentLink));
+                _logger.LogWarning("Couldn't determine application for content with ID {ContentIds}", string.Join(',', items.Select(c => c.ContentLink.ID)));
 
                 continue;
             }
