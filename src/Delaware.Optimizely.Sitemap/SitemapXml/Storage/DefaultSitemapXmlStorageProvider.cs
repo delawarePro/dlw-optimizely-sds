@@ -47,9 +47,9 @@ public class DefaultSitemapXmlStorageProvider(
             {
                 contentRepository.Delete(existing.ContentLink, true, AccessLevel.NoAccess);
             }
-            catch
+            catch (Exception ex)
             {
-                _logger.LogWarning($"Could not delete sitemap XML page file.");
+                _logger.LogWarning(ex, "Could not delete sitemap XML page file {ContentLink}.", existing.ContentLink);
             }
         }
 
