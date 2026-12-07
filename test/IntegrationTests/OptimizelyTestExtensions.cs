@@ -4,7 +4,7 @@ using EPiServer.Framework.Initialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Dlw.EpiBase.IntegrationTests;
+namespace Delaware.Optimizely.IntegrationTests;
 
 public static class OptimizelyTestExtensions
 {

@@ -3,12 +3,11 @@ using System.Xml.Linq;
 using Alloy;
 using Delaware.Optimizely.Sitemap.Jobs;
 using Delaware.Optimizely.Testing;  
-using Dlw.EpiBase.IntegrationTests;
 using EPiServer.DataAbstraction;
 using EPiServer.Scheduler;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace IntegrationTests.TestSite;
+namespace Delaware.Optimizely.IntegrationTests.TestSite;
 
 [TestClass]
 public class AlloyTests : TestClassBase

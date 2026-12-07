@@ -47,7 +47,6 @@ public static class BuilderExtensions
 
         services
             .AddCmsEvents()
-            .AddCmsEventType<PublishSiteCatalogRequestEvent>()
             .AddCmsEventType<UpdatedSiteCatalogEvent>();
 
         return services;

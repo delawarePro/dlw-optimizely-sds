@@ -80,7 +80,7 @@ public class EmbeddedSitemapMiddleware(
                 }
             }
         }
-        catch (IOException ex) when (ex.Message.Contains("reset", StringComparison.OrdinalIgnoreCase))
+        catch (IOException) when (context.RequestAborted.IsCancellationRequested)
         {
             // Client disconnected - this is expected behavior, log if needed but don't throw
             return;

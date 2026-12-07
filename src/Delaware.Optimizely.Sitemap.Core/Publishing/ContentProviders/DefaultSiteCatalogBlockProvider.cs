@@ -34,9 +34,14 @@ public class DefaultSiteCatalogBlockProvider : SiteCatalogContentProviderBase, I
         }
 
         var take = context.BatchSizeHint ?? DefaultBatchSize;
-        var forThisSiteBlockFolder = _application.AssetsRoot;
+        var applicationAssetsRoot = _application.AssetsRoot;
 
-        var allDescendants = ContentLoader.GetDescendents(forThisSiteBlockFolder);
+        if (ContentReference.IsNullOrEmpty(applicationAssetsRoot))
+        {
+            return new SiteCatalogItemsResult(null, null);
+        }
+
+        var allDescendants = ContentLoader.GetDescendents(applicationAssetsRoot);
 
         var descendants = allDescendants
             .Skip(skip.GetValueOrDefault())

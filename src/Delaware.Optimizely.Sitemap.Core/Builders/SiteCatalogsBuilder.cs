@@ -1,5 +1,6 @@
 ﻿using EPiServer.Applications;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Delaware.Optimizely.Sitemap.Core.Builders;
 
@@ -26,14 +27,20 @@ public class SiteCatalogsBuilder : ISiteCatalogsBuilder
     {
         var directory = new SiteCatalogDirectory(_serviceProvider);
         var applicationRepo = _serviceProvider.GetRequiredService<IApplicationRepository>();
+        var logger = _serviceProvider.GetService<ILoggerFactory>()?.CreateLogger<SiteCatalogsBuilder>();
 
         foreach (var x in _siteCatalogBuilders)
         {
-            // Translate key (site name) to a site definition.
+            // Translate key (site name) to an application.
             var application = applicationRepo.Get<InProcessWebsite>(x.Key);
 
-            if(application != null)
-                directory.AddSiteCatalog(application, x.Value);
+            if (application == null)
+            {
+                logger?.LogWarning("[Sitemap] No in-process website found with name {SiteId}, site catalog will not be registered.", x.Key);
+                continue;
+            }
+
+            directory.AddSiteCatalog(application, x.Value);
         }
 
         return directory;

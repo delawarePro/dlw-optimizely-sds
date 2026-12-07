@@ -157,31 +157,28 @@ internal class DefaultSitemapGeneratorService(
             return null;
         }
 
-        var storedCount = 0;
         var storedLocations = new List<string>();
 
-        while (storedCount < resourceUrls.Count)
-        {
-            var batch = resourceUrls
-                .Skip(storedCount)
-                .Take(options.Value.UrlCountPerSitemapPage)
-                .ToList();
+        // Batch by URL count, a single resource can emit multiple URLs.
+        var urlBatches = resourceUrls
+            .SelectMany(x => x.Urls)
+            .Chunk(Math.Max(1, options.Value.UrlCountPerSitemapPage));
 
+        foreach (var batch in urlBatches)
+        {
             using var memory = new MemoryStream();
             var xmlWriterSettings = sitemapXmlWriter.GetSettings(true);
             await using var xmlWriter = XmlWriter.Create(memory, xmlWriterSettings);
 
             // Write the XML.
             await sitemapXmlWriter.WriteSitemapHeader(memory, xmlWriter);
-            await sitemapXmlWriter.WriteUrls(batch.SelectMany(x => x.Urls), memory, xmlWriter);
+            await sitemapXmlWriter.WriteUrls(batch, memory, xmlWriter);
             await sitemapXmlWriter.WriteSitemapFooter(memory, xmlWriter);
 
             // Reset the stream position.
             memory.Seek(0, SeekOrigin.Begin);
 
             storedLocations.Add(sitemapXmlStorageProvider.Store(catalog.Application, languageGroup, memory, storedPageCount.Value++, isDelta));
-
-            storedCount += batch.Count();
         }
 
         return storedLocations;

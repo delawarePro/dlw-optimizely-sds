@@ -5,7 +5,7 @@
 //[assembly: Parallelize(Workers = 4, Scope = ExecutionScope.MethodLevel)]
 [assembly: Parallelize(Workers = 1, Scope = ExecutionScope.MethodLevel)]
 
-namespace Dlw.EpiBase.IntegrationTests;
+namespace Delaware.Optimizely.IntegrationTests;
 
 [TestClass]
 public abstract class TestClassBase

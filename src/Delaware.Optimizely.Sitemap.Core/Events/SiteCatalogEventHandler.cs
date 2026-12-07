@@ -23,19 +23,19 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
 
         public virtual void Initialize()
         {
-            contentEvents.PublishingContent += new EventHandler<ContentEventArgs>(async (s, e) => await PublishingContent(s, e));
-            contentEvents.PublishedContent += new EventHandler<ContentEventArgs>(async (s, e) => await PublishedContent(s, e));
-            contentEvents.MovingContent += new EventHandler<ContentEventArgs>(async (s, e) => await MovingContent(s, e));
-            contentEvents.MovedContent += new EventHandler<ContentEventArgs>(async (s, e) => await MovedContent(s, e));
+            contentEvents.PublishingContent += OnPublishingContent;
+            contentEvents.PublishedContent += OnPublishedContent;
+            contentEvents.MovingContent += OnMovingContent;
+            contentEvents.MovedContent += OnMovedContent;
         }
 
         public virtual void Uninitialize()
         {
-            contentEvents.PublishingContent -= new EventHandler<ContentEventArgs>(async (s, e) => await PublishingContent(s, e));
-            contentEvents.PublishedContent -= new EventHandler<ContentEventArgs>(async (s, e) => await PublishedContent(s, e));
-            contentEvents.MovingContent -= new EventHandler<ContentEventArgs>(async (s, e) => await MovingContent(s, e));
-            contentEvents.MovedContent -= new EventHandler<ContentEventArgs>(async (s, e) => await MovedContent(s, e));
-        }        
+            contentEvents.PublishingContent -= OnPublishingContent;
+            contentEvents.PublishedContent -= OnPublishedContent;
+            contentEvents.MovingContent -= OnMovingContent;
+            contentEvents.MovedContent -= OnMovedContent;
+        }
 
         protected virtual async Task DoPublish(object? sender, ContentEventArgs e)
         {
@@ -87,41 +87,70 @@ namespace Delaware.Optimizely.Sitemap.Core.Events
             }
         }
 
-        private Task PublishingContent(object? sender, ContentEventArgs e)
-        {
-            if (e.Content is PageData content && !ContentReference.IsNullOrEmpty(content.ContentLink) /* Can be null when creating content! */)
-            {
-                // Get the latest published version - if any.
-                var previousPageData = contentLoader.Get<PageData>(content.ContentLink.ToReferenceWithoutVersion());
+        // Handlers must not throw: an exception escaping an 'async void' handler terminates the process.
 
-                if (previousPageData != null)
+        private void OnPublishingContent(object? sender, ContentEventArgs e)
+        {
+            try
+            {
+                if (e.Content is PageData content && !ContentReference.IsNullOrEmpty(content.ContentLink) /* Can be null when creating content! */)
                 {
-                    e.Items[OriginalUrlSegmentToken] = previousPageData.URLSegment;
+                    // Get the latest published version - if any.
+                    var previousPageData = contentLoader.Get<PageData>(content.ContentLink.ToReferenceWithoutVersion());
+
+                    if (previousPageData != null)
+                    {
+                        e.Items[OriginalUrlSegmentToken] = previousPageData.URLSegment;
+                    }
                 }
             }
-
-            return Task.CompletedTask;
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Sitemap] Error occurred when handling the PublishingContent event for {ContentLink}.", e.ContentLink);
+            }
         }
 
-        private async Task PublishedContent(object? sender, ContentEventArgs e)
+        private async void OnPublishedContent(object? sender, ContentEventArgs e)
         {
-            await DoPublish(sender, e);
+            try
+            {
+                await DoPublish(sender, e);
 
-            // Broadcast event.
-            await eventPublisher.PublishAsync(new UpdatedSiteCatalogEvent());
+                // Broadcast event.
+                await eventPublisher.PublishAsync(new UpdatedSiteCatalogEvent());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Sitemap] Error occurred when handling the PublishedContent event for {ContentLink}.", e.ContentLink);
+            }
         }
 
-        private Task MovedContent(object? sender, ContentEventArgs e)
+        private async void OnMovedContent(object? sender, ContentEventArgs e)
         {
-            return DoPublish(sender, e);
+            try
+            {
+                await DoPublish(sender, e);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Sitemap] Error occurred when handling the MovedContent event for {ContentLink}.", e.ContentLink);
+            }
         }
 
-        private Task MovingContent(object? sender, ContentEventArgs e)
+        private async void OnMovingContent(object? sender, ContentEventArgs e)
         {
-            // Only trigger a publish if content editor is moving content to waste basket.
-            return e is MoveContentEventArgs moveContentArgs && moveContentArgs.TargetLink == ContentReference.WasteBasket
-                ? DoPublish(sender, e)
-                : Task.CompletedTask;
+            try
+            {
+                // Only trigger a publish if content editor is moving content to waste basket.
+                if (e is MoveContentEventArgs moveContentArgs && moveContentArgs.TargetLink == ContentReference.WasteBasket)
+                {
+                    await DoPublish(sender, e);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[Sitemap] Error occurred when handling the MovingContent event for {ContentLink}.", e.ContentLink);
+            }
         }
 
         private bool TryGetSiteCatalog(IContent forContent, out ISiteCatalog? siteCatalog)

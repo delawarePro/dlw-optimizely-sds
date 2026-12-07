@@ -40,11 +40,6 @@ public class DefaultSitemapProcessor : ISiteResourceProcessor
             return result;
         }
 
-        if (!SitemapId.Equals(Application.Name))
-        {
-            return new List<SiteResourceUrls>(0);
-        }
-
         foreach (var sitemapDataExtractor in Extractors)
         {
             var urls = await sitemapDataExtractor.Extract(sourceSet);
@@ -60,6 +55,6 @@ public class DefaultSitemapProcessor : ISiteResourceProcessor
 
     public bool CanProcess(ISiteCatalog forCatalog)
     {
-        return forCatalog.Application == Application;
+        return string.Equals(forCatalog.Application?.Name, Application.Name, StringComparison.OrdinalIgnoreCase);
     }
 }
